@@ -1,0 +1,404 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>弹射战场 · Tank Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e7e8e5;color:#1b2026;font:14px "Microsoft YaHei",sans-serif;--line:#d9dcd8;--red:#d14137;--blue:#1663bc}main{width:min(1440px,96vw,calc((100vh - 153px)*1.125 + 368px));min-width:920px;margin:auto}header,.row,footer,.bar,.team,.step,.tabs{display:flex;align-items:center;gap:10px}header{height:73px}header b{font-size:23px;letter-spacing:1px}header i{font:bold italic 14px Arial;letter-spacing:1px}header span{margin-left:auto}button,input,select{font:inherit;color:inherit;min-width:0;border:1px solid #cbd0cf;border-radius:7px;padding:9px;background:#fff;outline-offset:2px}button,select,input[type=range],input[type=checkbox]{cursor:pointer}button:hover,select:hover{border-color:#444;background:#f4f5f2}button:active{transform:translateY(1px)}button:disabled{opacity:.44;cursor:default}.grid{display:grid;grid-template-columns:minmax(0,1fr) 332px;gap:18px;align-items:start}.screen,aside{border:1px solid #cdd0ce;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 3px 5px #1a24300a}.screen{background:#20252a;padding:9px;border-color:#191d21}#field{display:block;width:100%;aspect-ratio:9/8;cursor:crosshair;touch-action:none}footer{padding:10px 3px 1px;color:#fff;height:51px}footer button,footer select{border:none;color:white;background:#343a41;padding:7px 11px}footer button:hover,footer select:hover{background:#47515b}footer input{flex:1;accent-color:#d6fc58;padding:0}#clock{font:14px Consolas}aside{padding:17px;max-height:calc(100vh - 86px);overflow:auto}.bar{justify-content:space-between;font-size:17px;font-weight:bold}small,.muted{color:#62696f;font-size:12px}small{font-weight:400}.team{margin-top:15px;gap:9px}.team strong{font-size:17px}.team canvas{width:48px;height:44px}.team b{font:900 22px Arial}.step{margin-left:auto;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}.step button,.step input{border:0;border-radius:0;text-align:center;height:32px;padding:0;width:33px;font:bold 17px Arial}.step input{width:48px;appearance:textfield}.step input::-webkit-inner-spin-button{appearance:none}section select,section input{width:100%;margin:5px 0 0}section .step input{margin:0}hr{margin:16px 0;border:0;border-top:1px solid var(--line)}.row{justify-content:space-between;margin-top:10px}.row>*{flex:1}.row select,.row input[type=number]{width:100%;margin-top:5px}label{font-size:13px}input[type=checkbox]{accent-color:#151d26;vertical-align:middle}#start{background:#d5fc60;border:1px solid #a3bd56;width:100%;font-weight:bold;margin-top:14px;padding:12px;font-size:16px}#start:hover{background:#c6f332}#status{padding:9px 0 0;line-height:1.65;overflow-wrap:anywhere}#log{font-size:13px;line-height:2;max-height:124px;overflow:auto}#log span{font:12px Consolas;color:#69717b;margin-right:13px}.badge{background:#252b32;color:#fff;border-radius:20px;padding:7px 14px;font-size:13px}.badge:before{content:'';display:inline-block;width:8px;height:8px;background:#d4fc5d;border-radius:50%;margin-right:8px}#board{position:relative}#result{pointer-events:none;position:absolute;inset:0;display:grid;place-content:center;background:#faf8ee9c;text-align:center}#result strong{font-size:clamp(28px,4vw,56px);font-weight:900}#result div{font:bold 17px Consolas;margin-top:10px}#result[hidden],[hidden]{display:none!important}#board:fullscreen{display:grid;place-items:center;background:#181b20}#board:fullscreen canvas{width:min(100vw,112.5vh)}#note{margin-top:10px;line-height:1.6}.api{padding:7px 0}.api input{font-size:12px}.api small{display:block;margin-top:6px}.squad{font-weight:700;font-size:14px}.tools{display:flex;gap:7px}#live{font-family:Consolas}.tabs{margin-bottom:10px}.tabs button{flex:1;font-size:13px}.tabs .on{background:#222932;color:white}
+@media(max-width:960px){main{width:96vw;min-width:0}.grid{grid-template-columns:1fr}aside{max-height:none}header{height:60px}header i{display:none}header b{font-size:18px}footer{gap:5px}footer button,footer select{padding:6px}#clock{font-size:12px}.badge{padding:6px 8px}}
+</style>
+<main><header><svg viewBox="0 0 44 40" width="43"><rect x="1" y="1" width="39" height="38" rx="8" fill="#22282d"/><g transform="rotate(-32 21 20)" fill="#d5fc60"><rect x="8" y="9" width="24" height="5" rx="2"/><rect x="8" y="26" width="24" height="5" rx="2"/><circle cx="20" cy="20" r="7"/><path d="M20 18H43V22H20Z"/></g></svg><b>弹射战场</b><i>TANK LAB</i><span class="badge" id="state">准备就绪</span><button id="sound">音效关</button><button id="full">全屏</button></header>
+<div class="grid"><div class="screen"><div id="board"><canvas id="field" width="1485" height="1320"></canvas><div id="result" hidden></div></div>
+<footer><button id="play">暂停</button><button id="replay">回看</button><input type="range" id="seek" min="0" max="0" value="0" aria-label="本局回看"><span id="clock"></span><select id="speed" aria-label="倍速"><option>0.25×</option><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select></footer></div>
+<aside><div class="bar">对战配置 <small>每队 1–100 辆</small></div><div id="teams"></div>
+<hr><div class="row"><label>地图<select id="map"><option>折线走廊</option><option>十字封锁</option><option>双翼回廊</option></select></label><label>随机种子<input id="seed" type="number" value="1" min="0" max="2147483647"></label></div>
+<div class="row"><label><input id="friend" type="checkbox" checked> 友军伤害</label><label><input id="names" type="checkbox" checked> 车辆编号</label></div>
+<div id="apiSettings" hidden><div class="row"><label>决策间隔<select id="interval"><option>1 秒</option><option selected>3 秒</option><option>5 秒</option><option>10 秒</option></select></label><label>每队请求上限<input type="number" id="budget" min="1" max="60" value="10"></label></div><div class="muted" id="note">开局将发送游戏局面，可能产生费用。到达上限后沿用末次指令。密钥仅供本次页面使用。</div></div>
+<button id="start">开始新对局　▶</button><div id="status" class="muted"></div>
+<hr><div class="bar">战况 <small id="live"></small></div><div id="versus" style="margin:8px 0;color:#464f59;font-size:12px;overflow-wrap:anywhere"></div><div id="log"></div>
+<div class="row"><button id="save">保存回放</button><button id="load">打开回放</button><input type="file" id="file" accept=".json" hidden></div>
+</aside></div></main><script>const W=990,H=880,FPS=60,TAU=Math.PI*2,{cos,sin,atan2,hypot,abs,min,max}=Math,clamp=(x,a,b)=>max(a,min(x,b)),gap=(a,b)=>Math.atan2(sin(a-b),cos(a-b)),dist=(a,b)=>hypot(a.x-b.x,a.y-b.y);
+const layouts=[
+[[3,0,3,1],[2,1,2,2],[0,3,1,3],[1,3,1,4],[2,4,3,4],[3,4,3,6],[3,3,4,3],[4,3,4,4],[5,4,6,4],[4,6,5,6],[5,6,5,7],[5,7,6,7],[7,7,8,7],[1,6,1,7]],
+[[2,1,2,3],[2,3,3,3],[4,0,4,2],[6,2,8,2],[7,3,7,4],[0,5,2,5],[4,4,5,4],[5,4,5,5],[3,6,3,8],[6,6,8,6],[6,6,6,7]],
+[[1,2,3,2],[3,2,3,3],[5,1,5,2],[6,3,8,3],[8,3,8,4],[1,4,1,5],[1,5,3,5],[4,3,4,5],[5,5,5,6],[6,6,8,6],[4,7,4,8]]];
+function arena(map=0,seed=1,team=7,friendly=true,profile={},blue=1){
+let walls=layouts[map].map(r=>r.map(v=>v*110)),bullets=[],events=[],t=0,end='',cars=[],id=0;
+function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+function blocked(x,y,r){
+ if(x<r||y<r||x>W-r||y>H-r)return true
+ for(let j=0;j<walls.length;j++){let b=walls[j];if(x>b[0]-r&&y>b[1]-r&&x<b[2]+r&&y<b[3]+r)return true}return false
+}
+let grid=Array.from({length:72},(_,i)=>({x:i%9*110+55,y:Math.floor(i/9)*110+55,i})),edges=grid.map(p=>grid.filter(q=>dist(p,q)<111&&p!=q&&!blocked((p.x+q.x)/2,(p.y+q.y)/2,25)));
+let routes=grid.map(p=>{let d=Array(72).fill(100),queue=[p];d[p.i]=0;for(let a of queue)for(let q of edges[a.i])if(d[q.i]==100){d[q.i]=d[a.i]+1;queue.push(q)}return d})
+function cell(c){return Math.floor(c.y/110)*9+Math.floor(c.x/110)}
+function sight(c,q,r){let n=Math.ceil(dist(c,q)/14);for(let j=1;j<=n;j++)if(blocked(c.x+(q.x-c.x)*j/n,c.y+(q.y-c.y)*j/n,r))return false;return true}
+function steer(c,q){
+ if(sight(c,q,26))return atan2(q.y-c.y,q.x-c.x)
+ let a=cell(c),f=routes[cell(q)],next=edges[a].filter(p=>f[p.i]<f[a]).sort((x,y)=>dist(c,x)-dist(c,y))[0]||grid[a]
+ if(!sight(c,next,25))next=grid[a]
+ return atan2(next.y-c.y,next.x-c.x)
+}
+let spots=[]
+for(let j=0;j<8;j++)for(let k=0;k<16;k++){
+ let x=28+j*55,y=H-28-k*55
+ if(!blocked(x,y,25)&&!blocked(W-x,H-y,25)&&x<W/2-25)spots.push({x,y,d:x*x+(H-y)**2})
+}
+spots.sort((a,b)=>a.d-b.d)
+for(let slot=0;slot<max(team,blue);slot++)for(let red of [true,false]){
+ if(slot>=(red?team:blue))continue
+ let p=spots[slot],x=red?p.x:W-p.x,y=red?p.y:H-p.y,a=red?-.78:2.36,i=red?slot+1:-slot
+ cars.push({i,x,y,a,h:a,vx:0,vy:0,cd:0,dead:false,offset:rand()*6.28,flash:0,travel:0})
+}
+function advance(b,record){
+ let k=false
+ if(blocked(b.x+b.vx/60,b.y,9)){b.vx*=-1;k=true}
+ b.x+=b.vx/60
+ if(blocked(b.x,b.y+b.vy/60,9)){b.vy*=-1;k=true}
+ b.y+=b.vy/60
+ if(k){b.n++;if(record)b.bounce=t}
+}
+function step(input){
+ if(end)return
+ t++
+ if(t%5===1){
+ let danger=[]
+ for(let b of bullets){
+ let p={...b};for(let j=1;j<=33;j++){advance(p,false);if(j%3===1)danger.push([p.x,p.y,j/60,b.owner,p.n])}
+ }
+ let actions=cars.map(c=>c.dead?null:decide({c,cars,bullets,danger,t,sight,blocked,steer,rand,friendly,profile}))
+ cars.forEach((c,j)=>{if(!c.dead)c.cmd=actions[j]})
+ }
+ for(let c of cars)if(!c.dead){
+ let u=!c.i&&input?input:c.cmd
+ let dx=u.dx,dy=u.dy,l=max(1,hypot(dx,dy));c.vx+=(dx/l*137-c.vx)*.23;c.vy+=(dy/l*137-c.vy)*.23
+ if(hypot(c.vx,c.vy)>10){let d=gap(atan2(c.vy,c.vx),c.h);if(abs(d)>1.65)d=gap(d,Math.PI);c.h+=clamp(d,-.119,.119)}
+ c.a+=clamp(gap(u.a,c.a),-.145,.145)
+ if(!blocked(c.x+c.vx/60,c.y,25))c.x+=c.vx/60
+ if(!blocked(c.x,c.y+c.vy/60,25))c.y+=c.vy/60
+ c.travel+=hypot(c.vx,c.vy)/60
+ c.cd--;c.flash=max(0,c.flash-1)
+ }
+ for(let loop=0;loop<3;loop++)for(let c of cars)if(!c.dead)for(let v of cars)if(!v.dead&&c.i<v.i){
+ let l=dist(c,v);if(l<45&&l>0){let x=(v.x-c.x)*(45-l)/l*.51,y=(v.y-c.y)*(45-l)/l*.51
+ for(let p of [c,v]){let k=p===v?1:-1;if(!blocked(p.x+k*x,p.y,25))p.x+=k*x;if(!blocked(p.x,p.y+k*y,25))p.y+=k*y}}
+ }
+ for(let c of cars)if(!c.dead){
+ let u=!c.i&&input?input:c.cmd
+ if(u.fire&&c.cd<=0&&abs(gap(c.a,u.a))<.12&&!blocked(c.x+27*cos(c.a),c.y+27*sin(c.a),9)){
+ c.cd=21;c.flash=5;bullets.push({id:id++,x:c.x+24*cos(c.a),y:c.y+24*sin(c.a),vx:316*cos(c.a),vy:316*sin(c.a),owner:c.i,n:0,born:t,bounce:-10})
+ }}
+ let hits=new Map()
+ bullets=bullets.filter(b=>{
+ advance(b,true)
+ for(let c of cars)if(!c.dead&&(b.owner!==c.i||b.n)&& (friendly||(c.i>0)!==(b.owner>0)||b.owner===c.i)&&(c.x-b.x)**2+(c.y-b.y)**2<23*23){
+ if(!hits.has(c))hits.set(c,b);return false}
+ return t-b.born<292
+ })
+ for(let [c,b] of hits){c.dead=true;c.down=t;events.push({t,v:c.i,k:b.owner,n:b.n,x:c.x,y:c.y})}
+ let reds=cars.some(c=>c.i>0&&!c.dead),blues=cars.some(c=>c.i<=0&&!c.dead)
+ if(!reds||!blues||t>=3600)end=!reds?(!blues?'平局':'蓝方胜利'):!blues?'红方胜利':'平局'
+}
+return {step,cars,walls,events,get t(){return t},get end(){return end},snapshot:()=>({t,end,cars:cars.map(({cmd,...c})=>c),bullets:bullets.map(b=>({...b})),events:events.slice()})}
+}
+
+
+
+
+;
+// The two controllers share perception, steering, dodge and fire limits.
+const controllers={
+ split:({slot})=>({lane:[1,3,2,3,1,2,3][slot%7],move:slot%3+1,fire:3}),
+ evade:({slot})=>({lane:slot%3+1,move:3,fire:2}),
+ rush:({slot})=>({lane:2,move:1,fire:1}),
+ flank:({slot})=>({lane:slot%2?1:3,move:2,fire:2})
+}
+
+const gptPolicy={roles:['132','233','332'],rules:[
+ ['danger',2,3,3,'nearest'],['distance',185,2,2,'nearest'],
+ ['enemies',1,2,2,'nearest'],['distance',460,3,2,'focus']
+]}
+function parsePolicy(raw){
+ const p=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1))
+ if(!Array.isArray(p.roles)||!p.roles.length||p.roles.length>100||!p.roles.every(v=>typeof v==='string'&&/^[123][123][0123]$/.test(v)))throw Error('角色应为 1 到 100 组三位字符串')
+ if(!Array.isArray(p.rules)||p.rules.length>24)throw Error('规则列表无效')
+ for(const row of p.rules){
+  if(!Array.isArray(row)||row.length!==5)throw Error('每条规则需要五项')
+  const [key,n,m,f,target]=row
+  if(!['distance','danger','enemies','allies','time'].includes(key)||!Number.isFinite(n)||![1,2,3].includes(m)||![0,1,2,3].includes(f)||!['nearest','focus','spread'].includes(target))throw Error('条件、动作或目标无效')
+ }
+ return {roles:p.roles,rules:p.rules}
+}
+function runPolicy(policy,c,cars,foes,bullets,slot,t){
+ const [lane,move,fire]=policy.roles[slot%policy.roles.length].split('').map(Number)
+ const near=foes.slice().sort((a,b)=>dist(c,a)-dist(c,b))
+ const stats={distance:dist(c,near[0]),danger:bullets.filter(b=>dist(b,c)<115).length,enemies:foes.length,allies:cars.filter(p=>!p.dead).length-foes.length,time:t/60}
+ const rule=policy.rules.find(([k,n])=>k==='danger'||k==='time'?stats[k]>=n:stats[k]<=n)
+ if(!rule)return {lane,move,fire,target:near[0].i}
+ const target=rule[4]==='focus'?foes[0]:rule[4]==='spread'?foes[slot%foes.length]:near[0]
+ return {lane,move:rule[2],fire:rule[3],target:target.i}
+}
+function decide({c,cars,bullets,danger,t,sight,blocked,steer,rand,friendly,profile}){
+ let red=c.i>0,side=red?'red':'blue',slot=red?c.i-1:-c.i,foes=cars.filter(p=>!p.dead&&(p.i>0)!==red)
+ let mode=profile[side]||(red?'split':'evade')
+ let plan=mode==='policy'||mode==='gpt'?runPolicy(mode==='gpt'?gptPolicy:profile.policies[side],c,cars,foes,bullets,slot,t):mode==='api'?profile.orders[side][c.i]:controllers[mode]({slot,id:c.i,t,cars:mode==="custom"?cars.map(p=>({...p,cmd:undefined})):[],bullets:mode==='custom'?bullets.map(b=>({...b})):[],red})
+ if(!plan)throw Error('缺少控制指令')
+ if(plan.direct)return plan.direct
+ plan={...plan,way:[{x:275,y:225},{x:495,y:385},{x:715,y:605}][plan.lane-1],side:slot%2?1:-1}
+ if(!red)plan.way={x:W-plan.way.x,y:H-plan.way.y}
+ let u=foes.find(p=>p.i===plan.target)||foes.sort((a,b)=>dist(c,a)-dist(c,b))[0],d=dist(c,u),a=atan2(u.y-c.y,u.x-c.x),vis=sight(c,u,10)
+ let rush=t<235&&d>325&&dist(c,plan.way)>60&&!c.reached
+ if(!rush)c.reached=true
+ let h=steer(c,rush?plan.way:u)
+ if(!rush&&vis){
+ let side=plan.side*(sin(t/74+c.offset)>0?1:-1)
+ h=a+side*clamp(1.5+([0,105,243,350][plan.move]-d)/125,.05,2.76)
+ }
+ let vx=cos(h),vy=sin(h)
+ for(let p of cars)if(!p.dead&&p!==c&&dist(p,c)<92){
+ let r=dist(p,c);vx+=(c.x-p.x)*(92-r)/2000;vy+=(c.y-p.y)*(92-r)/2000}
+ let nearby=danger.filter(([x,y,j,k,n])=>(x-c.x)**2+(y-c.y)**2<112**2&&(k!==c.i||n)&&(friendly||(k>0)!==red||k===c.i))
+ let best=-1e9,dx=0,dy=0
+ for(let j=0;j<24;j++){
+ let m=h+j*TAU/24,X=cos(m),Y=sin(m),score=X*vx+Y*vy+.16*(c.vx*X+c.vy*Y)/137
+ if(blocked(c.x+X*16,c.y+Y*16,25))score-=5
+ if(blocked(c.x+X*39,c.y+Y*39,25))score-=1.75
+ for(let [x,y,k] of nearby){
+ let drag=.056*(1-Math.pow(.77,k*60)),U=c.x+X*(k-drag)*137+c.vx*drag,V=c.y+Y*(k-drag)*137+c.vy*drag; if(blocked(U,V,25)){if(blocked(U,c.y,25))U=c.x;if(blocked(c.x,V,25))V=c.y} let D=(x-U)**2+(y-V)**2
+ if(D<1600)score-=(D<770?35:3)*(1-k)**2+1000/(D+1)
+ }
+ if(score>best){best=score;dx=X;dy=Y}
+ }
+ let lead=plan.fire===1?0:min(.82,d/380),aim=atan2(u.y+u.vy*lead-c.y,u.x+u.vx*lead-c.x)
+ if(!vis){
+ let b=Infinity
+ for(let [x,y] of [[-u.x,u.y],[2*W-u.x,u.y],[u.x,-u.y],[u.x,2*H-u.y]]){
+ let l=hypot(x-c.x,y-c.y);if(l>b)continue
+ let ok=true
+ for(let j=15;j<l;j+=13){let X=abs(c.x+(x-c.x)*j/l),Y=abs(c.y+(y-c.y)*j/l);if(blocked(min(X,2*W-X),min(Y,2*H-Y),9)&&X>10&&Y>10&&abs(X-W)>10&&abs(Y-H)>10){ok=false;break}}
+ if(ok){b=l;aim=atan2(y-c.y,x-c.x)}
+ }
+ if(b===Infinity)aim=a+sin(t/38+c.offset)*.65
+ }
+ let fire=plan.fire!==0&&t>75+c.offset*9&&d<840
+ if(c.cd<=5)aim+=(rand()-.5)*(plan.fire===2?.095:.21)
+ if(friendly&&plan.fire!==1)for(let p of cars)if(p!==c&&!p.dead&&(p.i>0)===red){
+ let X=p.x-c.x,Y=p.y-c.y,L=X*cos(aim)+Y*sin(aim)
+ if(L>0&&L<(plan.fire===3?320:146)&&abs(X*sin(aim)-Y*cos(aim))<32)fire=false}
+ for(let j=18;j<96;j+=11)if(blocked(c.x+j*cos(aim),c.y+j*sin(aim),9))fire=false
+ return {dx,dy,a:aim,fire}
+}
+
+
+
+
+;
+// 本地控制器示例。自行审核代码后再修改，刷新页面即可生效。
+// id 红队 1,2,... 蓝队 0,-1,... 。t 为 60Hz 帧号，每 5 帧决策一次。
+// 既可以返回计划，也可以直接返回 {direct:{dx,dy,a,fire}}，a 为弧度。
+controllers.custom=state=>state.red?redController(state):blueController(state)
+const redController=({id,slot,red,cars,bullets,t})=>{
+ const me=cars.find(v=>v.i===id)
+ const enemy=cars.filter(v=>!v.dead&&(v.i>0)!==red).sort((a,b)=>dist(me,a)-dist(me,b))[0]
+ return {lane:slot%3+1,move:dist(me,enemy)<280?3:1,fire:3,target:enemy.i}
+}
+
+
+const blueController=({id,slot,red,cars,bullets,t})=>{
+ const me=cars.find(v=>v.i===id)
+ const target=cars.filter(v=>v.i>0&&!v.dead).sort((a,b)=>dist(a,me)-dist(b,me))[0]
+ return {lane:1+slot%3,move:3,fire:2,target:target.i}
+}
+
+
+;
+const $=id=>document.getElementById(id),ctx=$('field').getContext('2d'),ink='#21242b',redC='#ef5445',blueC='#2685ee',color=i=>i>0?redC:blueC,tag=i=>i>0?'R'+i:'B'+(1-i)
+function rect(g,x,y,w,h,c,r=0,s=0){
+ g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill()
+ if(s){g.strokeStyle=ink;g.lineWidth=s;g.stroke()}
+}
+function dot(g,x,y,r,c,s=0){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=c;g.fill();if(s){g.strokeStyle=ink;g.lineWidth=s;g.stroke()}}
+function tank(g,c){
+ let {x,y,h,a,i,flash,travel}=c,col=color(i),light=i>0?'#ff9c80':'#7ecaff',shade=i>0?'#ac302d':'#135195'
+ g.save();g.translate(x,y);g.rotate(h)
+ rect(g,-20,-16,45,39,'#25232636',6)
+ for(let z of [-20,11]){
+ rect(g,-22,z,44,10,ink,2)
+ for(let k=0;k<7;k++)rect(g,-20+k*5.8+travel%2,z+2,3.5,6,'#737c80',.7)
+ }
+ rect(g,-20,-13,39,26,shade,4,2.5);rect(g,-18,-11,34,19,col,2)
+ rect(g,-16,-11,30,2,light,1)
+ for(let j=-6;j<=6;j+=4)rect(g,-16,j,5,2,ink)
+ g.rotate(a-h);rect(g,4-flash*.8,-4,26,8,col,1,2.5);rect(g,25-flash*.8,-5,6,10,shade,1,2)
+ dot(g,0,0,12,shade,2.5);dot(g,0,-2,9.5,col);dot(g,-1,-1,5,ink);dot(g,-1,-2,2.5,light)
+ if(flash){let z=flash*2.2;dot(g,35,0,z,'#ffad25');dot(g,34,0,z*.61,'#fffde0')}
+ g.restore()
+}
+function draw(f,walls){
+ let g=ctx;g.setTransform(1.5,0,0,1.5,0,0);g.fillStyle='#faf8ef';g.fillRect(0,0,W,H)
+ for(let i=0;i<9;i++)for(let j=0;j<8;j++)if((i+j)%2)rect(g,i*110,j*110,110,110,'#f4f2e9')
+ for(let x=110;x<W;x+=110)for(let y=110;y<H;y+=110)dot(g,x,y,1.55,'#cccabe')
+ for(let [x,y,X,Y] of walls){rect(g,x-4,y-1,X-x+9,Y-y+10,'#22222822',1);rect(g,x-4,y-4,X-x+8,Y-y+8,'#313434',1)}
+ g.lineWidth=10;g.strokeStyle='#313434';g.strokeRect(0,0,W,H)
+ for(let c of f.cars)if(c.dead){
+ g.save();g.translate(c.x,c.y);g.rotate(c.h);rect(g,-19,-17,38,34,'#a8a8a0',4)
+ for(let y of [-14,10])rect(g,-16,y,32,5,'#898985',1)
+ dot(g,0,0,9,'#85857f');g.restore()
+ }
+ for(let b of f.bullets){
+ let x=b.x,y=b.y;g.lineWidth=3.4;g.strokeStyle=b.owner>0?'#dd453653':'#0078ef75';g.beginPath();g.moveTo(x-b.vx*.051,y-b.vy*.051);g.lineTo(x,y);g.stroke()
+ dot(g,x,y,5.15,ink);dot(g,x-1,y-1,2.55,color(b.owner))
+ if(f.t-b.bounce<4)dot(g,x,y,7,'#ffb732aa')
+ }
+ for(let c of f.cars)if(!c.dead)tank(g,c)
+ if($('names').checked){
+ g.textAlign='center';g.textBaseline='middle';g.font='bold 16px Arial';g.lineWidth=4;g.strokeStyle='#fffdf4';g.fillStyle=ink
+ for(let c of f.cars)if(!c.dead){let y=c.y<39?c.y+32:c.y-32;if(f.cars.some(p=>p!==c&&!p.dead&&abs(p.x-c.x)<39&&abs(p.y-y)<31)){g.save();g.font='bold 13px Arial';g.fillStyle='white';g.strokeStyle=ink;g.strokeText(tag(c.i),c.x,c.y);g.fillText(tag(c.i),c.x,c.y);g.restore();continue}g.strokeText(tag(c.i),c.x,y);g.fillText(tag(c.i),c.x,y)}
+ }
+ for(let e of f.events){let k=(f.t-e.t)/31;if(k<0||k>1)continue
+ g.save();g.globalAlpha=1-k;g.strokeStyle='#ffa723';g.lineWidth=5*(1-k);g.beginPath();g.arc(e.x,e.y,15+55*k,0,TAU);g.stroke()
+ for(let j=0;j<16;j++){let a=j*2.4,r=(18+75*k)*(.52+j%5*.15);dot(g,e.x+r*cos(a),e.y+r*sin(a),max(.1,(11-j%6)*(1-k)),['#ff7b2a','#ffd452','#3d3c38','#fff5de'][j%4])}
+ g.restore()}
+}
+let audioCtx
+function blip(kill){
+ if(!audioCtx)return
+ let o=audioCtx.createOscillator(),v=audioCtx.createGain(),t=audioCtx.currentTime
+ o.type=kill?'sawtooth':'triangle';o.frequency.setValueAtTime(kill?174:500,t);o.frequency.exponentialRampToValueAtTime(48,t+(kill?.33:.085))
+ v.gain.setValueAtTime(kill?.12:.05,t);v.gain.exponentialRampToValueAtTime(.0001,t+(kill?.4:.11));o.connect(v);v.connect(audioCtx.destination);o.start();o.stop(t+.42)
+}
+
+
+
+;
+const sides=['red','blue'],opt=n=>$(n).value,num=(n,a,b)=>clamp(Math.round(Number(opt(n)))||a,a,b)
+for(let s of sides){
+ let red=s==='red'
+ $('teams').insertAdjacentHTML('beforeend','<section><div class="team"><canvas width="96" height="88" id="'+s+'Icon"></canvas><strong style="color:'+(red?'#bd3429':'#1665bd')+'">'+(red?'红队':'蓝队')+'</strong><div class="step"><button aria-label="减一">−</button><input aria-label="数量" type="number" min="1" max="100" id="'+s+'N" value="'+(red?7:1)+'"><button aria-label="加一">+</button></div></div><select id="'+s+'Mode"><option value="split">本地 · 分路合围</option><option value="evade">本地 · 游走闪避</option><option value="flank">本地 · 两翼包抄</option><option value="rush">本地 · 近身追击</option><option value="custom">自定义 · 控制程序</option>'+(red?'':'<option value="human">手动 · 驾驶 B1</option>')+'<option value="api">模型 API · 实时决策</option></select><div class="api" id="'+s+'API" hidden><select id="'+s+'Provider"><option value="ark">火山方舟 / 豆包</option><option value="openai">OpenAI</option><option value="deepseek">DeepSeek</option><option value="local">本机 Ollama</option><option value="custom">其他兼容服务</option></select><input hidden id="'+s+'URL" placeholder="Base URL 含 /v1，不含 /chat/completions"><input id="'+s+'Model" placeholder="模型 ID 或接入点 ID"><input type="password" autocomplete="off" id="'+s+'Key" placeholder="API Key，本机可留空"><small id="'+s+'Msg"></small></div></section>')
+ let g=$(s+'Icon').getContext('2d');g.scale(1.66,1.66);tank(g,{x:28,y:27,h:red?-.3:3.44,a:red?-.3:3.44,i:red?1:0,flash:0,travel:0})
+ let box=$(s+'N');box.previousElementSibling.onclick=()=>{box.value=max(1,num(s+'N',1,100)-1);dirty()};box.nextElementSibling.onclick=()=>{box.value=min(100,num(s+'N',1,100)+1);dirty()}
+ $(s+'Provider').onchange=()=>{$(s+'Key').value='';$(s+'Model').value=''}
+ $(s+'URL').oninput=()=>{$(s+'Key').value=''}
+ box.onchange=()=>box.value=num(s+'N',1,100)
+}
+
+const instructions='请为实时迷宫坦克游戏编写一套条件策略。双方各1到100辆，弹丸反弹，一击淘汰，可能误伤。共享驾驶程序每秒12次执行策略并自动避弹。仅返回JSON对象，含roles和rules。roles为1至100个三位数字字符串，按车辆顺序循环。各位依次表示开局路线1上2中3下、移动1追击2绕行3保持距离、射击0停火1散射2预判3避开队友。rules为最多24个五元素数组，每项依次是条件名、阈值数字、移动数字、射击数字、目标名。distance最近敌人距离、enemies存活敌人数、allies存活己方数含自己均为小于等于阈值。danger半径115内弹数、time开局秒数均为大于等于阈值。目标名nearest最近、focus集火首车、spread分散攻击。第一条满足的规则覆盖移动和射击，未命中使用角色默认值。地图990乘880，车速137，弹速316。'
+for(const side of sides){
+ const select=$(side+'Mode')
+ select.add(new Option('ChatGPT · 本地条件策略','gpt'))
+ select.add(new Option('导入模型策略 · JSON','policy'))
+ select.insertAdjacentHTML('afterend','<div hidden id="'+side+'Import"><input maxlength="42" id="'+side+'Author" placeholder="来源名称，例如豆包及版本"><button type="button" style="margin:6px 0" id="'+side+'Copy">复制给模型的提示词</button><textarea style="width:100%;min-height:85px" id="'+side+'Code" placeholder="把模型回复的 JSON 粘贴在这里"></textarea></div>')
+ $(side+'Copy').onclick=async()=>{try{await navigator.clipboard.writeText(instructions);$(side+'Copy').textContent='已复制，可发给模型'}catch{prompt('请复制提示词',instructions)}}
+}
+$('blueMode').value='gpt';$('blueProvider').value='openai'
+let match,historyFrames=[],idx=0,paused=false,waiting=false,settings,epoch=0,readOnly=false,err=false,acc=0,last=0,token=0,keys={},mouse={x:0,y:0,fire:false},lastLog='',lastSound=-1
+function dirty(){
+ for(const side of sides)$(side+'Import').hidden=opt(side+'Mode')!=='policy'
+ let api=false
+ for(let s of sides){let on=opt(s+'Mode')==='api';$(s+'API').hidden=!on;$(s+'URL').hidden=opt(s+'Provider')!=='custom';api=api||on}
+ $('apiSettings').hidden=!api
+ $('status').textContent=api&&location.protocol==='file:'?'实时接口需要使用程序包内的启动脚本。':'配置已修改，点击开始新对局生效。'
+}
+document.querySelectorAll('aside input:not(#file):not(#names),aside select').forEach(x=>x.addEventListener('change',dirty))
+function start(){
+ let cfg={map:$('map').selectedIndex,seed:num('seed',0,2147483647),friendly:$('friend').checked,red:opt('redMode'),blue:opt('blueMode'),r:num('redN',1,100),b:num('blueN',1,100),every:parseInt(opt('interval'))*60,budget:num('budget',1,60),orders:{},round:0,logs:[],api:{}}
+ cfg.policies={}
+ for(let s of sides)if(cfg[s]==='policy'){
+ try{cfg.policies[s]=parsePolicy(opt(s+'Code'))}
+ catch(e){$('status').textContent=(s==='red'?'红队':'蓝队')+'策略无法读取，请检查 JSON。'+e.message;return}
+ }
+ for(let s of sides)if(cfg[s]==='api'){
+ if(location.protocol==='file:')return dirty()
+ let provider=opt(s+'Provider'),model=opt(s+'Model').trim(),url=opt(s+'URL').trim(),key=opt(s+'Key').trim()
+ if(!model||provider==='custom'&&!url||!key&&!['local','custom'].includes(provider))return $('status').textContent='请补齐模型 ID、接口和密钥。'
+ cfg.api[s]={provider,model,key,url}
+ }
+ epoch++;settings=cfg;cfg.manual=cfg.blue==='human'
+ if(cfg.manual)cfg.blue='evade'
+ cfg.labels=sides.map(s=>s==='blue'&&cfg.manual?'手动 B1':cfg[s]==='policy'?'导入 · '+(opt(s+'Author').trim()||'未署名'):cfg.api[s]?.model?'API · '+cfg.api[s].model:$(s+'Mode').selectedOptions[0].textContent)
+ $('versus').textContent=cfg.labels[0]+'   VS   '+cfg.labels[1]
+ match=arena(cfg.map,cfg.seed,cfg.r,cfg.friendly,cfg,cfg.b)
+ historyFrames=[match.snapshot()];idx=acc=0;lastLog='';paused=waiting=readOnly=err=false
+ $('status').textContent=cfg.manual?'WASD 移动，鼠标瞄准，按住左键开火。其余蓝车自动游走。':'一击出局，反弹会伤及自己。60 秒未分胜负则平局。'
+ for(let s of sides)$(s+'Msg').textContent=''
+ render()
+}
+async function requestOrders(){
+ let e=epoch,cfg=settings,f=match.snapshot();waiting=true;render()
+ let live=f.cars.filter(p=>!p.dead),pack=p=>[p.i,p.x,p.y,p.vx,p.vy].map(Math.round)
+ try{
+ let completed=await Promise.allSettled(Object.keys(cfg.api).filter(s=>!cfg.orders[s]||cfg.orders[s].at!==f.t).map(async s=>{
+ let own=p=>(p.i>0)===(s==='red')
+ let state={tick:f.t,size:[W,H],walls:match.walls,friendly:cfg.friendly,own:live.filter(own).map(pack),foes:live.filter(p=>!own(p)).map(pack),balls:f.bullets.map(b=>[b.x,b.y,b.vx,b.vy,b.owner].map(Math.round))}
+ let res=await fetch('/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...cfg.api[s],state})})
+ let data=await res.json()
+ if(e!==epoch)return
+ if(!data.result)throw Error((s==='red'?'红队':'蓝队')+' · '+data.error)
+ cfg.logs.push({s,t:f.t,model:cfg.api[s].model,orders:data.result});cfg.orders[s]={...data.result,at:f.t}
+ $(s+'Msg').textContent='已收到第 '+(cfg.round+1)+' 轮指令 / '+cfg.budget
+ }))
+ let fail=completed.find(x=>x.status==='rejected');if(fail)throw fail.reason
+ if(epoch===e){cfg.round++;if(cfg.round===cfg.budget)$('status').textContent='已达请求上限，余下对局沿用最后一轮指令。'}
+ }catch(x){if(e===epoch){paused=err=true;$('status').textContent=x.message+'。点重试或修改配置后重新开局。'}}
+ finally{if(epoch===e){waiting=false;acc=0;render()}}
+}
+function render(){
+ let f=historyFrames[idx],review=idx<historyFrames.length-1||readOnly
+ draw(f,match.walls)
+ $('seek').max=historyFrames.length-1;$('seek').value=idx;$('clock').textContent=(f.t/60).toFixed(1)+'s'
+ $('play').textContent=err?'重试':f.end||readOnly&&!historyFrames[idx+1]?'重播':paused?'继续':'暂停'
+ $('state').textContent=waiting?'等待模型指令':review?'回放':f.end?'已结束':paused?'已暂停':'对战中'
+ let count=f.cars.filter(c=>!c.dead),n=count.filter(c=>c.i>0).length
+ $('live').textContent='红 '+n+'  /  蓝 '+(count.length-n)+'  ·  '+f.bullets.length+' 弹'
+ let log=f.events.slice(-6).reverse().map(v=>'<div><span>'+(v.t/60).toFixed(2)+'s</span><b style="color:'+color(v.k)+'">'+tag(v.k)+'</b> '+(v.k===v.v?'反弹自损':(v.k>0)===(v.v>0)?'误伤':v.n?'反弹击中':'直击')+' '+(v.k===v.v?'':'<b style="color:'+color(v.v)+'">'+tag(v.v)+'</b>')+'</div>').join('')||'<small>等待首次命中</small>'
+ if(log!==lastLog){$('log').innerHTML=lastLog=log}
+ $('result').hidden=!f.end
+ if(f.end)$('result').innerHTML='<strong style="color:'+(f.end==='平局'?ink:n?redC:blueC)+'">'+f.end+'</strong><div>'+n+' : '+(count.length-n)+'　/　'+(f.t/60).toFixed(2)+' s</div>'
+}
+function frame(now){
+ let dt=min(100,now-last);last=now
+ if(!paused&&!waiting&&!document.hidden){
+ acc+=dt*.06*parseFloat(opt('speed'))
+ let steps=0
+ while(acc>=1&&steps++<12){
+ if(idx<historyFrames.length-1){idx++;acc--;continue}
+ if(readOnly||match.end){paused=true;break}
+ if(Object.keys(settings.api).length&&settings.round<settings.budget&&match.t>=settings.every*settings.round){requestOrders();break}
+ let me=match.cars.find(c=>c.i===0),input=settings.manual?{dx:+!!keys.d-+!!keys.a,dy:+!!keys.s-+!!keys.w,a:atan2(mouse.y-me.y,mouse.x-me.x),fire:mouse.fire}:null
+ try{match.step(input)}catch(e){paused=true;$('status').textContent='控制器异常 '+e.message;break}
+ let f=match.snapshot();historyFrames.push(f);idx++;acc--
+ if(audioCtx&&f.t>lastSound+3){if(f.events.at(-1)?.t===f.t){blip(true);lastSound=f.t}else if(f.bullets.at(-1)?.born===f.t){blip(false);lastSound=f.t}}
+ }
+ if(steps)render()
+ }
+ requestAnimationFrame(frame)
+}
+$('play').onclick=()=>{if(err){paused=err=false}else if(historyFrames[idx].end||readOnly&&idx===historyFrames.length-1){idx=0;paused=false}else paused=!paused;render()}
+$('replay').onclick=()=>{idx=0;paused=false;render()}
+$('seek').oninput=()=>{idx=+$('seek').value;paused=true;render()}
+$('names').onchange=render;$('start').onclick=()=>{lastSound=-1;start()}
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('board').requestFullscreen()
+$('sound').onclick=()=>{if(audioCtx){audioCtx.close();audioCtx=null}else audioCtx=new AudioContext();$('sound').textContent=audioCtx?'音效开':'音效关'}
+onkeydown=e=>{if(/INPUT|SELECT|BUTTON/.test(e.target.tagName))return;keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();$('play').click()}}
+onkeyup=e=>keys[e.key.toLowerCase()]=false;onblur=()=>{keys={};mouse.fire=false}
+$('field').onpointermove=e=>{let r=$('field').getBoundingClientRect();mouse.x=(e.clientX-r.left)*W/r.width;mouse.y=(e.clientY-r.top)*H/r.height}
+$('field').onpointerdown=e=>{$('field').onpointermove(e);mouse.fire=true;document.activeElement.blur()}
+onpointerup=()=>mouse.fire=false
+$('save').onclick=()=>{
+ let a=document.createElement('a'),{api,...safe}=settings
+ let data={format:'tank-lab-1',config:safe,frames:historyFrames.map(f=>[f.t,f.end,f.cars.map(c=>[c.i,c.x,c.y,c.h,c.a,c.flash,c.travel,+c.dead]),f.bullets.map(b=>[b.x,b.y,b.vx,b.vy,b.owner,b.bounce]),f.events.length]),events:historyFrames.at(-1).events}
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data,(k,v)=>typeof v==='number'?Math.round(v*1000)/1000:v)],{type:'application/json'}));a.download='tank-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+$('load').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+ try{let file=e.target.files[0];if(!file)return
+ let d=JSON.parse(await file.text())
+ if(d.format!=='tank-lab-1'||!layouts[d.config.map]||!d.frames.length||d.frames.length>3601||!d.events.every(v=>[v.v,v.k,v.x,v.y,v.t].every(Number.isFinite)))throw Error()
+ let frames=d.frames.map(([t,end,c,b,n])=>{
+ if(!['','蓝方胜利','红方胜利','平局'].includes(end)||!Number.isInteger(t)||!c.every(a=>a.length===8&&a.every(Number.isFinite))||!b.every(a=>a.length===6&&a.every(Number.isFinite)))throw Error()
+ return {t,end,cars:c.map(([i,x,y,h,a,flash,travel,dead])=>({i,x,y,h,a,flash,travel,dead})),bullets:b.map(([x,y,vx,vy,owner,bounce])=>({x,y,vx,vy,owner,bounce})),events:d.events.slice(0,n)}})
+ epoch++;settings=d.config;$('versus').textContent=(settings.labels||[]).join('  VS  ');match=arena(settings.map);historyFrames=frames;idx=acc=0;waiting=paused=err=false;readOnly=true;$('status').textContent='正在播放本地记录，不会调用模型。';render()
+ }catch{$('status').textContent='无法读取，请选择本程序导出的 JSON 回放。'}e.target.value=''
+}
+start();requestAnimationFrame(frame)
+
+
+</script></html>
+
+
